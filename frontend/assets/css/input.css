@@ -1,0 +1,97 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root {
+  --red: #e0322e;
+  --orange: #f5841f;
+  --gold: #d4af37;
+  --champ: #f7e7b4;
+  --char: #1c1c20;
+  --char2: #2a2a30;
+}
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+.hide {
+  display: none !important;
+}
+@layer components {
+  body {
+    @apply font-sans text-white;
+    background: radial-gradient(ellipse at top, #3a1210, #1c1c20 60%);
+  }
+  .gold {
+    background: linear-gradient(180deg, #fff3c4, #d4af37 55%, #8a6a14);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  button {
+    @apply cursor-pointer rounded-[10px] border-0 bg-kaban-red px-[1.1em] py-[.6em] font-semibold text-white;
+    font: inherit;
+    font-weight: 600;
+  }
+  button.alt {
+    @apply border border-[#555] bg-kaban-char2;
+  }
+  button.gld {
+    background: linear-gradient(180deg, #f7e7b4, #d4af37);
+    @apply text-[#3b2a00];
+  }
+  button:disabled {
+    @apply cursor-not-allowed opacity-45;
+  }
+  input,
+  select {
+    @apply w-full rounded-lg border border-[#666] bg-[#15151a] px-[.8em] py-[.6em] text-white;
+    font: inherit;
+  }
+  label {
+    @apply mb-1 mt-[.7rem] block text-[.8rem] text-kaban-champ;
+  }
+  .card {
+    @apply rounded-[14px] border border-kaban-gold/35 bg-white/[.06] p-4;
+  }
+  .dot {
+    @apply mr-[.4em] inline-block h-[.7em] w-[.7em] rounded-full bg-[#c33];
+  }
+  .dot.on {
+    @apply bg-[#3c6];
+  }
+  .navlink {
+    @apply mt-1.5 block cursor-pointer rounded-lg px-[.8em] py-[.65em] text-[#ddd];
+  }
+  .navlink.on {
+    @apply bg-kaban-red text-white;
+  }
+  .g {
+    @apply mb-3.5 grid gap-3;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  }
+  .big {
+    @apply text-[1.7rem] font-extrabold;
+  }
+  .r {
+    @apply flex flex-wrap items-end gap-2;
+  }
+  .r > * {
+    @apply min-w-[120px] flex-1;
+  }
+  table {
+    @apply w-full border-collapse text-[.85rem];
+  }
+  td,
+  th {
+    @apply border-b border-[#444] px-2 py-[.45em] text-left;
+  }
+  #toast {
+    @apply fixed bottom-4 right-4 hidden rounded-[10px] border border-kaban-gold bg-[#222] px-5 py-3;
+  }
+}

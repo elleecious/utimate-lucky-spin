@@ -1,0 +1,829 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Ultimate Lucky Spin – LED Wall</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="stylesheet" href="/assets/css/app.css">
+    <style>
+      body {
+        overflow: hidden
+      }
+
+      /* Ambient casino layer: decorative only, always behind the game UI. */
+      #casino-bg {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+        pointer-events: none;
+        opacity: .72
+      }
+
+      #stage {
+        z-index: 1;
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 42% 58%;
+        align-items: center;
+        padding: 2vh 3vw;
+        gap: 2vw
+      }
+
+      #left {
+        text-align: center
+      }
+
+      #left img {
+        width: min(24vw, 38vh);
+        display: block;
+        margin: 0 auto 2vh;
+        background: #fff;
+        border-radius: 2vh;
+        padding: 1.5vh
+      }
+
+      h1 {
+        font-size: 5.2vh;
+        margin: .2em 0;
+        letter-spacing: .06em
+      }
+
+      .sub {
+        font-size: 2.4vh;
+        color: var(--champ)
+      }
+
+      #msg {
+        font-size: 6vh;
+        font-weight: 800;
+        margin-top: 3vh
+      }
+
+      #wheel {
+        width: min(54vw, 96vh);
+        height: min(54vw, 96vh);
+        justify-self: center
+      }
+
+      #win {
+        position: fixed;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle, #5a1a12ee, #0d0d10f2);
+        text-align: center;
+        z-index: 5
+      }
+
+      #win img {
+        height: 16vh;
+        background: #fff;
+        border-radius: 2vh;
+        padding: 1vh
+      }
+
+      #win .big {
+        font-size: 26vh;
+        font-weight: 900;
+        line-height: 1;
+        animation: pop .8s cubic-bezier(.2, 1.6, .4, 1), glow 1.6s ease-in-out .8s infinite alternate
+      }
+
+      #win .cg {
+        font-size: 6vh;
+        font-weight: 800;
+        margin: 2vh
+      }
+
+      #win .nm {
+        font-size: 5vh
+      }
+
+      #win .dn {
+        font-size: 3vh;
+        color: var(--champ);
+        margin-top: 1vh
+      }
+
+      @keyframes glow {
+        from {
+          filter: drop-shadow(0 0 1vh #d4af37aa)
+        }
+
+        to {
+          filter: drop-shadow(0 0 4vh #ffe27a)
+        }
+      }
+
+      @keyframes shake {
+
+        0%,
+        100% {
+          transform: translate(0)
+        }
+
+        20% {
+          transform: translate(-1vh, .5vh)
+        }
+
+        40% {
+          transform: translate(1vh, -.5vh)
+        }
+
+        60% {
+          transform: translate(-.6vh, -.4vh)
+        }
+
+        80% {
+          transform: translate(.6vh, .4vh)
+        }
+      }
+
+      #win.shake {
+        animation: shake .45s 8
+      }
+
+      @keyframes pop {
+        from {
+          transform: scale(.1);
+          opacity: 0
+        }
+
+        to {
+          transform: scale(1);
+          opacity: 1
+        }
+      }
+
+      #fx {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 6
+      }
+
+      #st {
+        position: fixed;
+        right: 1vw;
+        bottom: 1vh;
+        font-size: 1.6vh;
+        opacity: .7
+      }
+
+      #start {
+        position: fixed;
+        inset: 0;
+        z-index: 9;
+        background: #000d;
+        display: flex;
+        align-items: center;
+        justify-content: center
+      }
+
+      #win {
+        overflow: hidden
+      }
+
+      #win>*:not(#rays) {
+        position: relative;
+        z-index: 1
+      }
+
+      #rays {
+        position: absolute !important;
+        inset: -50%;
+        background: repeating-conic-gradient(from 0deg, #d4af3730 0 10deg, transparent 10deg 20deg);
+        animation: spinr 22s linear infinite;
+        opacity: 0;
+        z-index: 0
+      }
+
+      #win.t1 #rays {
+        opacity: .45
+      }
+
+      #win.t2 #rays {
+        opacity: .8
+      }
+
+      #win.t3 #rays {
+        opacity: 1
+      }
+
+      @keyframes spinr {
+        to {
+          transform: rotate(360deg)
+        }
+      }
+
+      #win.t2 .big,
+      #win.t3 .big {
+        animation: pop .8s cubic-bezier(.2, 1.6, .4, 1), pulse 1s .8s infinite alternate
+      }
+
+      #win.t1 .big {
+        text-shadow: 0 0 30px #d4af3777
+      }
+
+      #win.t3 .big {
+        filter: drop-shadow(0 0 40px #ffd54f)
+      }
+
+      @keyframes pulse {
+        to {
+          transform: scale(1.07)
+        }
+      }
+
+      #win.t3 {
+        animation: shake .5s 4
+      }
+
+      @keyframes shake {
+
+        0%,
+        100% {
+          transform: translate(0)
+        }
+
+        25% {
+          transform: translate(-1.2vw, .6vh)
+        }
+
+        50% {
+          transform: translate(1.2vw, -.6vh)
+        }
+
+        75% {
+          transform: translate(-.8vw, -.4vh)
+        }
+      }
+
+      .clapE {
+        position: absolute;
+        bottom: -10vh;
+        font-size: 7vh;
+        z-index: 7;
+        animation: rise 3.2s ease-out forwards;
+        pointer-events: none
+      }
+
+      @keyframes rise {
+        to {
+          transform: translateY(-115vh) rotate(25deg);
+          opacity: 0
+        }
+      }
+
+      #win.t3 .cg {
+        font-size: 9vh
+      }
+    </style>
+  </head>
+  <body><canvas id="casino-bg" aria-hidden="true"></canvas>
+    <div id="stage">
+      <div id="left"><img id="logo" src="/assets/images/kaban-logo.png" alt="Kaban">
+        <h1 class="gold" id="title"></h1>
+        <div class="sub" id="sub"></div>
+        <div id="msg" class="gold"></div>
+      </div><canvas id="wheel" width="1100" height="1100"></canvas>
+    </div>
+    <div id="win">
+      <div id="rays"></div><img src="/assets/images/kaban-logo.png">
+      <div class="cg gold" id="wmsg"></div>
+      <div class="gold" id="wtier" style="font-size:6vh;font-weight:900"></div>
+      <div class="big gold" id="wamt"></div>
+      <div class="nm" id="wname"></div>
+      <div class="dn" id="wdraw"></div>
+    </div><canvas id="fx"></canvas>
+    <div id="st"></div>
+    <div id="start"><button class="gld" style="font-size:4vh;padding:1em 2em" id="go">▶ START LED WALL (enable sound &amp; fullscreen)</button></div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/assets/js/wheel.js"></script>
+    <script>
+      // Lightweight, dependency-free casino ambience for the LED wall.
+      // Slow floating card suits, poker chips and gold particles stay behind all content.
+      (() => {
+        const canvas = document.getElementById('casino-bg');
+        const ctx = canvas.getContext('2d', {
+          alpha: true
+        });
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const symbols = ['♠', '♥', '♦', '♣', 'A'];
+        const items = [];
+        let width = 0,
+          height = 0,
+          dpr = 1,
+          raf = 0;
+        const rand = (a, b) => a + Math.random() * (b - a);
+
+        function resize() {
+          width = window.innerWidth;
+          height = window.innerHeight;
+          dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(height * dpr);
+          canvas.style.width = width + 'px';
+          canvas.style.height = height + 'px';
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          items.length = 0;
+          const count = Math.max(18, Math.min(34, Math.round(width * height / 52000)));
+          for (let i = 0; i < count; i++) items.push({
+            x: rand(-30, width + 30),
+            y: rand(-height, height),
+            size: rand(12, 34),
+            speed: rand(.12, .42),
+            drift: rand(-.16, .16),
+            rotation: rand(0, Math.PI * 2),
+            spin: rand(-.0025, .0025),
+            alpha: rand(.045, .15),
+            type: Math.random() < .44 ? 'chip' : (Math.random() < .72 ? 'suit' : 'spark'),
+            symbol: symbols[Math.floor(Math.random() * symbols.length)],
+            color: Math.random() < .72 ? '#d4af37' : (Math.random() < .5 ? '#e0322e' : '#f7e7b4')
+          });
+        }
+
+        function drawChip(item) {
+          const r = item.size * .43;
+          ctx.save();
+          ctx.globalAlpha = item.alpha;
+          ctx.translate(item.x, item.y);
+          ctx.rotate(item.rotation);
+          ctx.fillStyle = '#19191d';
+          ctx.strokeStyle = item.color;
+          ctx.lineWidth = Math.max(1.5, item.size * .075);
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([item.size * .12, item.size * .09]);
+          ctx.lineWidth = Math.max(1, item.size * .055);
+          ctx.beginPath();
+          ctx.arc(0, 0, r * .76, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = item.color;
+          ctx.font = `bold ${item.size * .42}px Georgia`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('✦', 0, 1);
+          ctx.restore();
+        }
+
+        function drawItem(item) {
+          if (item.type === 'chip') return drawChip(item);
+          ctx.save();
+          ctx.globalAlpha = item.alpha;
+          ctx.translate(item.x, item.y);
+          ctx.rotate(item.rotation);
+          if (item.type === 'suit') {
+            ctx.fillStyle = item.symbol === '♥' || item.symbol === '♦' ? '#e7b84d' : '#f7e7b4';
+            ctx.font = `bold ${item.size * 1.18}px Georgia`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(item.symbol, 0, 0);
+          } else {
+            ctx.fillStyle = '#f7e7b4';
+            ctx.shadowColor = '#d4af37';
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.arc(0, 0, item.size * .07, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        function frame() {
+          ctx.clearRect(0, 0, width, height);
+          for (const item of items) {
+            drawItem(item);
+            if (!reducedMotion) {
+              item.y -= item.speed;
+              item.x += item.drift;
+              item.rotation += item.spin;
+              if (item.y < -50) {
+                item.y = height + 50;
+                item.x = rand(0, width);
+              }
+              if (item.x < -60) item.x = width + 60;
+              if (item.x > width + 60) item.x = -60;
+            }
+          }
+          if (!reducedMotion) raf = requestAnimationFrame(frame);
+        }
+        resize();
+        frame();
+        window.addEventListener('resize', () => {
+          cancelAnimationFrame(raf);
+          resize();
+          frame();
+        }, {
+          passive: true
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) cancelAnimationFrame(raf);
+          else if (!reducedMotion) frame();
+        });
+      })();
+      const sock = io({
+          query: {
+            role: 'display'
+          }
+        }),
+        cv = document.getElementById('wheel'),
+        $ = id => document.getElementById(id);
+      let cfg = null,
+        rot = 0,
+        anim = null,
+        snd = {
+          enabled: true,
+          volume: .7
+        },
+        ac = null,
+        tickT = 0,
+        shownId = null,
+        skew = 0;
+
+      function applyCfg(c) {
+        cfg = c;
+        $('title').textContent = c.promo.name.toUpperCase();
+        $('sub').textContent = c.branding.subtitle;
+        snd = c.sound;
+        if (c.branding.background) document.body.style.background = `url(${c.branding.background}) center/cover`;
+        if (!anim) drawWheel(cv, c.wheel.prizes, rot, c.wheel.probabilities);
+        if (!$('msg').dataset.busy) $('msg').textContent = c.branding.welcome
+      }
+      // ---- audio (synth) ----
+      function tone(f, d, type = 'sine', v = .3, t = 0) {
+        if (!ac || !snd.enabled) return;
+        const o = ac.createOscillator(),
+          g = ac.createGain();
+        o.type = type;
+        o.frequency.value = f;
+        g.gain.setValueAtTime(v * snd.volume, ac.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t + d);
+        o.connect(g);
+        g.connect(ac.destination);
+        o.start(ac.currentTime + t);
+        o.stop(ac.currentTime + t + d)
+      }
+      const tick = () => tone(900, .05, 'square', .15),
+        stopS = () => {
+          tone(220, .5, 'sawtooth', .3);
+          tone(440, .4, 'triangle', .3)
+        },
+        fanfare = (k = 0) => {
+          for (let r = 0; r <= k; r++)[523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f * (1 + r * .25), .35, 'triangle', .35, r * 1.1 + i * .14))
+        };
+
+      function clap(sec) {
+        if (!ac || !snd.enabled) return;
+        const L = Math.floor(ac.sampleRate * .06),
+          buf = ac.createBuffer(1, L, ac.sampleRate),
+          d = buf.getChannelData(0);
+        for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3);
+        for (let i = 0; i < sec * 32; i++) {
+          const t = Math.random() * sec,
+            a = Math.sqrt(Math.sin(Math.PI * t / sec)),
+            src = ac.createBufferSource(),
+            f = ac.createBiquadFilter(),
+            g = ac.createGain();
+          src.buffer = buf;
+          src.playbackRate.value = .8 + Math.random() * .6;
+          f.type = 'bandpass';
+          f.frequency.value = 1200 + Math.random() * 1800;
+          g.gain.value = a * .6 * snd.volume * (.5 + Math.random() * .5);
+          src.connect(f);
+          f.connect(g);
+          g.connect(ac.destination);
+          src.start(ac.currentTime + .3 + t)
+        }
+      }
+      // ---- effects ----
+      const fx = $('fx'),
+        fc = fx.getContext('2d');
+      let parts = [],
+        timers = [],
+        master = null,
+        cuId = 0;
+
+      function rs() {
+        fx.width = innerWidth;
+        fx.height = innerHeight
+      }
+      rs();
+      onresize = rs;
+      const rnd = (a, b) => a + Math.random() * (b - a),
+        GOLDS = ['#D4AF37', '#F7E7B4', '#E0322E', '#F5841F', '#fff'];
+
+      function confetti(n) {
+        for (let i = 0; i < n; i++) parts.push({
+          t: 'c',
+          x: innerWidth / 2,
+          y: innerHeight * .45,
+          vx: rnd(-13, 13) * (1 + n / 800),
+          vy: -rnd(4, 30),
+          s: 6 + Math.random() * 10,
+          c: GOLDS[i % 5],
+          l: 140 + Math.random() * 80,
+          r: Math.random() * 6
+        })
+      }
+
+      function firework(x, y) {
+        const c = GOLDS[Math.floor(Math.random() * 5)];
+        for (let i = 0; i < 70; i++) {
+          const a = Math.PI * 2 * i / 70,
+            v = rnd(3, 11);
+          parts.push({
+            t: 'f',
+            x,
+            y,
+            vx: Math.cos(a) * v,
+            vy: Math.sin(a) * v,
+            c,
+            l: 60 + Math.random() * 30,
+            m: 90
+          })
+        }
+      }
+
+      function rain(n) {
+        for (let i = 0; i < n; i++) parts.push({
+          t: 'k',
+          x: rnd(0, innerWidth),
+          y: -rnd(0, innerHeight * .6),
+          vx: rnd(-1, 1),
+          vy: rnd(5, 11),
+          s: rnd(26, 48),
+          l: 400
+        })
+      }
+
+      function hands(n) {
+        for (let i = 0; i < n; i++) parts.push({
+          t: 'h',
+          x: rnd(0, innerWidth),
+          y: innerHeight + rnd(0, 250),
+          vx: rnd(-1, 1),
+          vy: -rnd(4, 9),
+          s: rnd(36, 70),
+          l: 300
+        })
+      }
+      (function loop() {
+        fc.clearRect(0, 0, fx.width, fx.height);
+        parts = parts.filter(p => p.l-- > 0);
+        for (const p of parts) {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.t === 'c') {
+            p.vy += .55;
+            p.vx *= .99;
+            p.r += .2;
+            fc.save();
+            fc.translate(p.x, p.y);
+            fc.rotate(p.r);
+            fc.fillStyle = p.c;
+            fc.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+            fc.restore()
+          } else if (p.t === 'f') {
+            p.vy = p.vy * .98 + .12;
+            p.vx *= .98;
+            fc.globalAlpha = Math.max(0, p.l / p.m);
+            fc.fillStyle = p.c;
+            fc.beginPath();
+            fc.arc(p.x, p.y, 3.5, 0, 7);
+            fc.fill();
+            fc.globalAlpha = 1
+          } else {
+            fc.textAlign = 'center';
+            fc.globalAlpha = Math.min(1, p.l / 60);
+            if (p.t === 'k') {
+              fc.font = 'bold ' + p.s + 'px Arial';
+              fc.fillStyle = '#F7E7B4';
+              fc.strokeStyle = '#8a6a14';
+              fc.lineWidth = 3;
+              fc.strokeText('₱', p.x, p.y);
+              fc.fillText('₱', p.x, p.y)
+            } else {
+              fc.font = p.s + 'px Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,Arial';
+              fc.fillText('👏', p.x, p.y)
+            }
+            fc.globalAlpha = 1
+          }
+        }
+        requestAnimationFrame(loop)
+      })();
+      // ---- applause (synth clapping) ----
+      let noiseBuf = null;
+
+      function clap(t) {
+        if (!noiseBuf) {
+          noiseBuf = ac.createBuffer(1, Math.floor(ac.sampleRate * .1), ac.sampleRate);
+          const d = noiseBuf.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+        }
+        const src = ac.createBufferSource(),
+          f = ac.createBiquadFilter(),
+          g = ac.createGain(),
+          at = ac.currentTime + t;
+        src.buffer = noiseBuf;
+        f.type = 'bandpass';
+        f.frequency.value = rnd(1200, 2800);
+        f.Q.value = rnd(.7, 1.6);
+        g.gain.setValueAtTime(rnd(.25, .6) * snd.volume, at);
+        g.gain.exponentialRampToValueAtTime(.001, at + .07);
+        src.connect(f);
+        f.connect(g);
+        g.connect(master);
+        src.start(at)
+      }
+
+      function applause(sec, density) {
+        if (!ac || !snd.enabled) return;
+        master = ac.createGain();
+        master.connect(ac.destination);
+        for (let t = 0; t < sec; t += 1 / density) {
+          const env = Math.min(1, t / .6) * Math.min(1, (sec - t) / 1.2);
+          if (Math.random() < env) clap(t + Math.random() * .05)
+        }
+      }
+      // ---- win tiers (relative to the biggest prize on the wheel, so edited prizes still scale) ----
+      const TIERS = [{
+        n: 'NICE WIN!',
+        conf: 140,
+        fw: 0,
+        ms: 1500,
+        sec: 3.5,
+        d: 25,
+        h: 6
+      }, {
+        n: 'GREAT WIN!',
+        conf: 280,
+        fw: 2,
+        ms: 2200,
+        sec: 5,
+        d: 32,
+        h: 12
+      }, {
+        n: 'BIG WIN!',
+        conf: 480,
+        fw: 5,
+        ms: 3000,
+        sec: 7,
+        d: 38,
+        h: 20
+      }, {
+        n: '🎰 JACKPOT! 🎰',
+        conf: 800,
+        fw: 12,
+        ms: 4200,
+        sec: 10,
+        d: 45,
+        h: 32,
+        jackpot: true
+      }];
+
+      function tierOf(prize) {
+        const r = prize / Math.max(...cfg.wheel.prizes);
+        return r >= .9 ? 3 : r >= .4 ? 2 : r >= .25 ? 1 : 0
+      }
+
+      function countUp(to, ms) {
+        const id = ++cuId,
+          t0 = performance.now(),
+          el = $('wamt');
+        (function f(n) {
+          if (id !== cuId) return;
+          const p = Math.min(1, (n - t0) / ms);
+          el.textContent = peso(p >= 1 ? to : Math.round(to * (1 - Math.pow(1 - p, 3))));
+          if (p < 1) requestAnimationFrame(f)
+        })(t0)
+      }
+
+      function stopFx() {
+        timers.forEach(t => {
+          clearTimeout(t);
+          clearInterval(t)
+        });
+        timers = [];
+        parts = [];
+        cuId++;
+        if (master) {
+          master.gain.value = 0;
+          master = null
+        }
+      }
+      // ---- spin ----
+      function spin(spin, seconds, startedAt) {
+        hideWin();
+        $('msg').dataset.busy = 1;
+        $('msg').textContent = 'SPINNING…';
+        const elapsed = Math.max(0, (Date.now() + skew - startedAt) / 1000),
+          dur = Math.max(.1, seconds - elapsed);
+        const prizes = cfg.wheel.prizes,
+          from = rot,
+          to = targetRotation(from, spin.segment - 1, cfg.wheel.probabilities),
+          t0 = performance.now();
+        cancelAnimationFrame(anim);
+        const step = now => {
+          const p = Math.min(1, (now - t0) / (dur * 1000)),
+            e = 1 - Math.pow(1 - p, 3.2);
+          rot = from + (to - from) * e;
+          drawWheel(cv, prizes, rot, cfg.wheel.probabilities);
+          const seg = segmentAtPointer(rot, cfg.wheel.probabilities);
+          if (seg !== tickT) {
+            tickT = seg;
+            tick()
+          }
+          if (p < 1) anim = requestAnimationFrame(step);
+          else {
+            anim = null;
+            stopS();
+            setTimeout(() => {
+              sock.emit('animation:done', {
+                id: spin.id
+              })
+            }, 600)
+          }
+        };
+        anim = requestAnimationFrame(step)
+      }
+
+      function showWin(s) {
+        if (shownId === s.id) return;
+        shownId = s.id;
+        stopFx();
+        const T = TIERS[tierOf(s.prize)];
+        $('wtier').textContent = T.n;
+        $('wname').textContent = s.player_name || '';
+        $('wmsg').textContent = cfg.branding.winMessage;
+        //$('wdraw').textContent = 'Draw #' + s.draw_no + ' • ' + s.draw_day;
+        $('win').classList.toggle('shake', !!T.jackpot);
+        $('win').style.display = 'flex';
+        countUp(s.prize, T.ms);
+        confetti(T.conf);
+        fanfare();
+        applause(T.sec, T.d);
+        hands(T.h);
+        timers.push(setTimeout(() => confetti(T.conf / 2), 900));
+        for (let i = 0; i < T.fw; i++) timers.push(setTimeout(() => firework(rnd(.15, .85) * innerWidth, rnd(.12, .5) * innerHeight), 400 + i * (T.sec * 700 / T.fw)));
+        if (T.jackpot) {
+          rain(40);
+          const iv = setInterval(() => rain(8), 500);
+          timers.push(iv, setTimeout(() => clearInterval(iv), T.sec * 1000))
+        }
+      }
+
+      function hideWin() {
+        stopFx();
+        $('win').style.display = 'none';
+        shownId = null
+      }
+      sock.on('spin:started', d => {
+        skew = d.serverNow - Date.now();
+        spin(d.spin, d.seconds, Date.now() + skew)
+      });
+      sock.on('winner:announced', s => {
+        if (!anim) showWin(s)
+      });
+      sock.on('next:ready', () => {
+        hideWin();
+        delete $('msg').dataset.busy;
+        $('msg').textContent = cfg.branding.welcome
+      });
+      sock.on('state', st => {
+        skew = st.serverNow - Date.now();
+        const first = !cfg;
+        applyCfg(st.cfg);
+        $('st').textContent = '● Connected';
+        if (first && st.current) {
+          const c = st.current,
+            pr = st.cfg.wheel.prizes;
+          if (c.phase === 'announced') {
+            const bounds = segmentBounds(c.spin.segment - 1, st.cfg.wheel.probabilities);
+            rot = 360 - (bounds.start + bounds.width / 2);
+            drawWheel(cv, pr, rot, st.cfg.wheel.probabilities);
+            showWin(c.spin)
+          } else if (!anim) spin(c.spin, c.seconds, c.startedAt)
+        }
+        if (!st.current && !anim) {
+          hideWin();
+          delete $('msg').dataset.busy
+        }
+      });
+      sock.on('disconnect', () => $('st').textContent = '○ Reconnecting…');
+      $('go').onclick = () => {
+        ac = new(window.AudioContext || window.webkitAudioContext)();
+        $('start').remove();
+        document.documentElement.requestFullscreen?.().catch(() => {})
+      };
+    </script>
+  </body>
+</html>

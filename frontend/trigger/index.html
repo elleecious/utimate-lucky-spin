@@ -1,0 +1,224 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Ultimate Lucky Spin – Trigger</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="stylesheet" href="/assets/css/app.css">
+    <style>
+      /* Ambient casino layer: decorative only, always behind the game UI. */
+      #casino-bg {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+        pointer-events: none;
+        opacity: .72
+      }
+    </style>
+  <body class="flex items-center justify-center text-center">
+    <canvas id="casino-bg" aria-hidden="true"></canvas>
+    <div id="app" class="w-[min(92vw,720px)] p-4"><img class="mx-auto w-[min(40vw,200px)] rounded-2xl bg-white p-2.5" src="/assets/images/kaban-logo.png" alt="Kaban">
+      <h1 class="gold my-2 text-[clamp(1.6rem,6vw,2.6rem)] font-bold">THE ULTIMATE LUCKY SPIN</h1>
+      <div><span class="dot" id="dot"></span><span id="ct">Connecting…</span></div>
+      <div id="form">
+        <div class="mt-3 text-2xl font-extrabold">ARE YOU READY?</div><button id="spin" class="my-4 w-full rounded-3xl border-4 border-kaban-gold bg-gradient-to-b from-[#ff5a4f] to-[#b3140f] p-[.7em] text-[clamp(2.4rem,11vw,4.5rem)] shadow-[0_0_36px_#e0322e99]">SPIN NOW</button>
+        <div id="err" class="min-h-[1.4em] font-semibold text-[#ff8a80]"></div>
+        <div class="gold text-3xl font-extrabold">GOOD LUCK!</div>
+      </div>
+      <div id="busy" class="hide">
+        <h2 class="text-2xl font-bold">Spinning… watch the LED Wall!</h2>
+      </div>
+      <div id="out" class="hide">
+        <div>YOU WON</div>
+        <div id="res" class="gold text-[clamp(3rem,16vw,6rem)] font-black"></div>
+        <p>Please wait for the next draw…</p>
+      </div>
+    </div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      (() => {
+        const canvas = document.getElementById('casino-bg');
+        const ctx = canvas.getContext('2d', {
+          alpha: true
+        });
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const symbols = ['♠', '♥', '♦', '♣', 'A'];
+        const items = [];
+        let width = 0,
+          height = 0,
+          dpr = 1,
+          raf = 0;
+        const rand = (a, b) => a + Math.random() * (b - a);
+
+        function resize() {
+          width = window.innerWidth;
+          height = window.innerHeight;
+          dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(height * dpr);
+          canvas.style.width = width + 'px';
+          canvas.style.height = height + 'px';
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          items.length = 0;
+          const count = Math.max(18, Math.min(34, Math.round(width * height / 52000)));
+          for (let i = 0; i < count; i++) items.push({
+            x: rand(-30, width + 30),
+            y: rand(-height, height),
+            size: rand(12, 34),
+            speed: rand(.12, .42),
+            drift: rand(-.16, .16),
+            rotation: rand(0, Math.PI * 2),
+            spin: rand(-.0025, .0025),
+            alpha: rand(.045, .15),
+            type: Math.random() < .44 ? 'chip' : (Math.random() < .72 ? 'suit' : 'spark'),
+            symbol: symbols[Math.floor(Math.random() * symbols.length)],
+            color: Math.random() < .72 ? '#d4af37' : (Math.random() < .5 ? '#e0322e' : '#f7e7b4')
+          });
+        }
+
+        function drawChip(item) {
+          const r = item.size * .43;
+          ctx.save();
+          ctx.globalAlpha = item.alpha;
+          ctx.translate(item.x, item.y);
+          ctx.rotate(item.rotation);
+          ctx.fillStyle = '#19191d';
+          ctx.strokeStyle = item.color;
+          ctx.lineWidth = Math.max(1.5, item.size * .075);
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([item.size * .12, item.size * .09]);
+          ctx.lineWidth = Math.max(1, item.size * .055);
+          ctx.beginPath();
+          ctx.arc(0, 0, r * .76, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = item.color;
+          ctx.font = `bold ${item.size * .42}px Georgia`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('✦', 0, 1);
+          ctx.restore();
+        }
+
+        function drawItem(item) {
+          if (item.type === 'chip') return drawChip(item);
+          ctx.save();
+          ctx.globalAlpha = item.alpha;
+          ctx.translate(item.x, item.y);
+          ctx.rotate(item.rotation);
+          if (item.type === 'suit') {
+            ctx.fillStyle = item.symbol === '♥' || item.symbol === '♦' ? '#e7b84d' : '#f7e7b4';
+            ctx.font = `bold ${item.size * 1.18}px Georgia`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(item.symbol, 0, 0);
+          } else {
+            ctx.fillStyle = '#f7e7b4';
+            ctx.shadowColor = '#d4af37';
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.arc(0, 0, item.size * .07, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        function frame() {
+          ctx.clearRect(0, 0, width, height);
+          for (const item of items) {
+            drawItem(item);
+            if (!reducedMotion) {
+              item.y -= item.speed;
+              item.x += item.drift;
+              item.rotation += item.spin;
+              if (item.y < -50) {
+                item.y = height + 50;
+                item.x = rand(0, width);
+              }
+              if (item.x < -60) item.x = width + 60;
+              if (item.x > width + 60) item.x = -60;
+            }
+          }
+          if (!reducedMotion) raf = requestAnimationFrame(frame);
+        }
+        resize();
+        frame();
+        window.addEventListener('resize', () => {
+          cancelAnimationFrame(raf);
+          resize();
+          frame();
+        }, {
+          passive: true
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) cancelAnimationFrame(raf);
+          else if (!reducedMotion) frame();
+        });
+      })();
+      const sock = io({
+          query: {
+            role: 'trigger'
+          }
+        }),
+        $ = id => document.getElementById(id);
+      let sent = false,
+        lastId = null;
+      const view = m => ['form', 'busy', 'out'].forEach(x => $(x).classList.toggle('hide', x !== m));
+      const reset = () => {
+        sent = false;
+        lastId = null;
+        $('spin').disabled = false;
+        view('form')
+      };
+      sock.on('connect', () => {
+        $('ct').textContent = 'Connected';
+        $('dot').classList.add('on')
+      });
+      sock.on('disconnect', () => {
+        $('ct').textContent = 'Disconnected';
+        $('dot').classList.remove('on')
+      });
+      $('spin').onclick = () => {
+        if (sent) return;
+        sent = true;
+        $('spin').disabled = true;
+        $('err').textContent = '';
+        const requestId = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random();
+        sock.emit('spin:request', {
+          requestId
+        }, r => {
+          if (r?.error) {
+            $('err').textContent = r.error;
+            sent = false;
+            $('spin').disabled = false
+          } else {
+            lastId = r.id;
+            view('busy')
+          }
+        })
+      };
+      sock.on('winner:announced', s => {
+        if (s.id !== lastId) return;
+        $('res').textContent = '₱' + s.prize.toLocaleString();
+        view('out')
+      });
+      sock.on('state', st => {
+        const c = st.current;
+        if (!c) {
+          if (sent && lastId) reset();
+          return
+        }
+        if (!lastId) {
+          $('res').textContent = '₱' + c.spin.prize.toLocaleString();
+          view(c.phase === 'spinning' ? 'busy' : 'out')
+        }
+      });
+      sock.on('next:ready', reset);
+    </script>
+  </body>
+</html>
