@@ -36,7 +36,6 @@
           role: 'admin'
         }
       });
-      const peso = n => '₱' + Number(n).toLocaleString();
       const toast = m => {
         $('toast').textContent = m;
         $('toast').style.display = 'block';
@@ -162,7 +161,7 @@
             const prizes = [...document.querySelectorAll('.pz')].map(i => +i.value);
             const probs = [...document.querySelectorAll('.pp')].map(i => +i.value);
             const previewCanvas = $('adminWheelPreview');
-            if (previewCanvas && prizes.length === 10 && prizes.every(Number.isFinite)) drawWheel(previewCanvas, prizes, 0, probs, true);
+            if (previewCanvas && prizes.length === 10 && prizes.every(Number.isFinite)) drawWheel(previewCanvas, prizes, 0, probs);
             const total = probs.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
             $('ptotal').textContent = total.toFixed(2) + '%';
             $('atotal').textContent = '360.00°';
