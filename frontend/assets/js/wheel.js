@@ -21,7 +21,7 @@ function segmentBounds(index, _configuredProbabilities) {
 	};
 }
 
-function drawWheel(cv, prizes, rot, _configuredProbabilities) {
+function drawWheel(cv, prizes, rot, _configuredProbabilities, showSegmentNumbers = false) {
 	const s = cv.width,
 		c = s / 2,
 		r = c - 14,
@@ -56,6 +56,15 @@ function drawWheel(cv, prizes, rot, _configuredProbabilities) {
 		ctx.font = 'bold ' + Math.round(s * 0.052) + 'px Segoe UI,Arial';
 		ctx.textBaseline = 'middle';
 		ctx.fillText(peso(prize), r - s * 0.04, 0);
+		// Segment numbers are shown only in the admin configuration preview.
+		if (showSegmentNumbers) {
+			ctx.textAlign = 'center';
+			ctx.fillStyle = '#f7e7b4';
+			ctx.font = '800 ' + Math.round(s * 0.035) + 'px Segoe UI,Arial';
+			ctx.shadowColor = '#000';
+			ctx.shadowBlur = s * 0.008;
+			ctx.fillText(String(i + 1).padStart(2, '0'), r * 0.57, 0);
+		}
 		ctx.restore();
 	});
 	ctx.restore();

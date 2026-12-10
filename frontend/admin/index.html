@@ -5,16 +5,24 @@
     <title>Ultimate Lucky Spin – Admin</title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <link rel="stylesheet" href="/assets/css/app.css">
+    <script src="/assets/js/wheel.js"></script>
   </head>
   <body>
     <div id="login" class="card mx-auto mt-[12vh] max-w-[340px]"><img src="/assets/images/kaban-logo.png" style="width:160px;background:#fff;border-radius:10px;padding:6px;display:block;margin:auto">
       <h2 class="gold my-3 text-2xl font-bold text-center">Admin Login</h2><input id="pw" type="password" placeholder="Password"><br><br><button id="lg" style="width:100%">Login</button>
     </div>
-    <div id="shell" class="hide grid min-h-full grid-cols-[230px_1fr]">
-      <nav class="border-r border-kaban-gold/30 bg-[#111] p-3.5"><img class="w-full rounded-xl bg-white p-1.5" src="/assets/images/kaban-logo.png">
-        <div id="menu"></div><button id="lo" class="alt mt-6 w-full">Logout</button>
-      </nav>
-      <main id="main" class="overflow-auto p-5"></main>
+    <button id="mobileNavToggle" class="mobile-nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <div id="navScrim" class="nav-scrim"></div>
+    <div id="shell" class="hide">
+      <aside id="sidebar" class="admin-sidebar">
+        <div class="sidebar-top">
+          <img class="sidebar-logo" src="/assets/images/kaban-logo.png" alt="Kaban Hotel & Casino">
+          <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">‹</button>
+        </div>
+        <div id="menu" class="sidebar-menu"></div>
+        <button id="lo" class="alt sidebar-logout"><span class="nav-icon" aria-hidden="true">⇥</span><span class="nav-label">Logout</span></button>
+      </aside>
+      <main id="main" class="admin-main overflow-auto p-5"></main>
     </div>
     <div id="toast"></div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.4/socket.io.js"></script>
@@ -67,16 +75,46 @@
       $('pw').onkeydown = e => {
         if (e.key === 'Enter') $('lg').click()
       };
-      const TABS = ['Dashboard', 'Wheel Configuration', 'Winner History', 'Event Branding', 'Sound Settings', 'Backup & Restore', 'System Settings'];
+      const TABS = [
+        ['Dashboard','▦'], ['Wheel Configuration','◉'], ['Winner History','▤'],
+        ['Event Branding','✦'], ['Sound Settings','♫'], ['Backup & Restore','⇧'], ['System Settings','⚙']
+      ];
+      const iconMarkup = icon => `<span class="nav-icon" aria-hidden="true">${icon}</span>`;
+      const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
+      function closeMobileNav() {
+        $('shell').classList.remove('mobile-nav-open');
+        $('navScrim').classList.remove('active');
+        $('mobileNavToggle').setAttribute('aria-expanded','false');
+        $('mobileNavToggle').setAttribute('aria-label','Open navigation');
+      }
+      $('sidebarToggle').onclick = () => {
+        if (isMobile()) return closeMobileNav();
+        const collapsed = $('shell').classList.toggle('sidebar-collapsed');
+        $('sidebarToggle').textContent = collapsed ? '›' : '‹';
+        $('sidebarToggle').title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+        $('sidebarToggle').setAttribute('aria-label', $('sidebarToggle').title);
+      };
+      $('mobileNavToggle').onclick = () => {
+        const open = $('shell').classList.toggle('mobile-nav-open');
+        $('navScrim').classList.toggle('active', open);
+        $('mobileNavToggle').setAttribute('aria-expanded', String(open));
+        $('mobileNavToggle').setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+      };
+      $('navScrim').onclick = closeMobileNav;
+      window.addEventListener('resize', () => { if (!isMobile()) closeMobileNav(); });
 
       function start() {
+        document.body.classList.add('admin-authenticated');
         $('login').classList.add('hide');
         $('shell').classList.remove('hide');
-        $('menu').innerHTML = TABS.map(t => `<a class="navlink" data-t="${t}">${t}</a>`).join('');
+        $('menu').innerHTML = TABS.map(([t,icon]) => `<a class="navlink" href="#${encodeURIComponent(t)}" data-t="${t}" title="${t}">${iconMarkup(icon)}<span class="nav-label">${t}</span></a>`).join('');
         $('menu').onclick = e => {
-          if (e.target.dataset.t) {
-            tab = e.target.dataset.t;
-            render()
+          const link = e.target.closest('[data-t]');
+          if (link) {
+            e.preventDefault();
+            tab = link.dataset.t;
+            closeMobileNav();
+            render();
           }
         };
         render();
@@ -119,10 +157,12 @@
           const probabilities = Array.isArray(w.probabilities) ? w.probabilities : Array(10).fill(10);
           const combinedFor = (prize, values, probs) => probs.reduce((sum, p, i) => sum + (Number(values[i]) === Number(prize) ? Number(p) : 0), 0);
           const wheelRows = () => w.prizes.map((x, i) => `<tr><td>${i+1}</td><td><input class="pz" type="number" min="1" step="1" value="${x}" ${w.locked?'disabled':''} style="width:120px"></td><td><input class="pp" type="number" min="0.01" max="100" step="0.01" value="${probabilities[i]}" ${w.locked?'disabled':''} style="width:100px">%</td><td class="angle">36.00°</td><td class="combined">${combinedFor(x,w.prizes,probabilities).toFixed(2)}%</td></tr>`).join('');
-          m.innerHTML = `<h1>Wheel Configuration</h1><div class="card"><p>Configure 10 prize segments and their weighted winning probabilities. All 10 wheel segments always remain equal at 36°. Winning probabilities are configured separately and applied by the backend.</p><div class="r" style="gap:18px;align-items:center"><b>Total probability: <span id="ptotal">${probabilities.reduce((a,b)=>a+Number(b),0).toFixed(2)}%</span></b><b>Total angle: <span id="atotal">360.00°</span></b><span id="pvalid" style="font-weight:bold;color:${Math.abs(probabilities.reduce((a,b)=>a+Number(b),0)-100)<0.0001?'#22c55e':'#ef4444'}">${Math.abs(probabilities.reduce((a,b)=>a+Number(b),0)-100)<0.0001?'VALID':'MUST EQUAL 100%'}</span></div><div style="overflow-x:auto"><table id="wheelTable"><tr><th>Segment</th><th>Prize Amount (₱)</th><th>Probability</th><th>Fixed Segment Angle</th><th>Combined Prize Probability</th></tr>${wheelRows()}</table></div><p style="opacity:.8">All 10 visual segments remain exactly 36° (360° total), regardless of their configured odds. The backend uses the editable weighted probabilities to select the winning segment. Combined probability automatically adds the percentages of segments with the same prize amount. Use up to 2 decimal places; every segment must have a probability greater than 0%.</p><div class="r"><button id="sv" ${w.locked?'disabled':''}>Save prizes & probabilities</button>${chk('vf','Events & Promotions verified current prizes and weighted probabilities',w.verified)}${chk('lk','Lock configuration',w.locked)}<button id="sv2" class="alt">Apply verification / lock</button></div></div>`;
+          m.innerHTML = `<h1>Wheel Configuration</h1><div class="card"><p>Configure 10 prize segments and their weighted winning probabilities. All 10 wheel segments always remain equal at 36°. Winning probabilities are configured separately and applied by the backend.</p><div class="wheel-preview-panel"><div><h2>Live wheel preview</h2><p>Segment numbers and prize values update as you edit. This uses the same shared wheel renderer as the LED Wall.</p><div class="preview-legend"><span>01–10 = segment number</span><span>Outer label = prize amount</span></div></div><canvas id="adminWheelPreview" width="640" height="640" aria-label="Live preview of the ten-segment prize wheel"></canvas></div><div class="r" style="gap:18px;align-items:center"><b>Total probability: <span id="ptotal">${probabilities.reduce((a,b)=>a+Number(b),0).toFixed(2)}%</span></b><b>Total angle: <span id="atotal">360.00°</span></b><span id="pvalid" style="font-weight:bold;color:${Math.abs(probabilities.reduce((a,b)=>a+Number(b),0)-100)<0.0001?'#22c55e':'#ef4444'}">${Math.abs(probabilities.reduce((a,b)=>a+Number(b),0)-100)<0.0001?'VALID':'MUST EQUAL 100%'}</span></div><div style="overflow-x:auto"><table id="wheelTable"><tr><th>Segment</th><th>Prize Amount (₱)</th><th>Probability</th><th>Fixed Segment Angle</th><th>Combined Prize Probability</th></tr>${wheelRows()}</table></div><p style="opacity:.8">All 10 visual segments remain exactly 36° (360° total), regardless of their configured odds. The backend uses the editable weighted probabilities to select the winning segment. Combined probability automatically adds the percentages of segments with the same prize amount. Use up to 2 decimal places; every segment must have a probability greater than 0%.</p><div class="r"><button id="sv" ${w.locked?'disabled':''}>Save prizes & probabilities</button>${chk('vf','Events & Promotions verified current prizes and weighted probabilities',w.verified)}${chk('lk','Lock configuration',w.locked)}<button id="sv2" class="alt">Apply verification / lock</button></div></div>`;
           const updateProbabilityPreview = () => {
             const prizes = [...document.querySelectorAll('.pz')].map(i => +i.value);
             const probs = [...document.querySelectorAll('.pp')].map(i => +i.value);
+            const previewCanvas = $('adminWheelPreview');
+            if (previewCanvas && prizes.length === 10 && prizes.every(Number.isFinite)) drawWheel(previewCanvas, prizes, 0, probs, true);
             const total = probs.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
             $('ptotal').textContent = total.toFixed(2) + '%';
             $('atotal').textContent = '360.00°';
@@ -136,6 +176,7 @@
             });
           };
           document.querySelectorAll('.pz,.pp').forEach(input => input.addEventListener('input', updateProbabilityPreview));
+          updateProbabilityPreview();
           $('sv').onclick = async () => {
             const prizes = [...document.querySelectorAll('.pz')].map(i => +i.value);
             const probs = [...document.querySelectorAll('.pp')].map(i => +i.value);

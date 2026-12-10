@@ -16,6 +16,29 @@
         pointer-events: none;
         opacity: .72
       }
+
+      html, body { min-height:100%; }
+      body { min-height:100vh; padding:clamp(12px,3vw,28px); overflow-x:hidden; }
+      #app { position:relative; z-index:1; width:min(92vw,720px); }
+      #app > img { width:clamp(112px,28vw,200px); }
+      #spin { min-height:clamp(104px,20vw,170px); touch-action:manipulation; }
+      #spin:focus-visible { outline:3px solid #fff3c4; outline-offset:4px; }
+      #form, #busy, #out { width:100%; }
+      @media (max-width:600px) {
+        body { align-items:flex-start; padding:18px 12px 28px; }
+        #app { width:100%; max-width:520px; padding:12px 4px; margin:auto; }
+        #app > img { width:clamp(104px,34vw,156px); }
+        #spin { font-size:clamp(2.2rem,12vw,3.6rem); min-height:112px; padding:.55em .35em; }
+        #app h1 { line-height:1.12; }
+        #out #res { overflow-wrap:anywhere; }
+      }
+      @media (max-width:360px) {
+        #app { padding-left:0; padding-right:0; }
+        #spin { font-size:2rem; }
+      }
+      @media (prefers-reduced-motion:reduce) {
+        *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; }
+      }
     </style>
   <body class="flex items-center justify-center text-center">
     <canvas id="casino-bg" aria-hidden="true"></canvas>
