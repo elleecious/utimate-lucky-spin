@@ -1,331 +1,372 @@
-<!doctype html>
+<!DOCTYPE html>
 <html>
-  <head>
-    <meta charset="utf-8">
-    <title>Ultimate Lucky Spin – Admin</title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <link rel="stylesheet" href="/assets/css/app.css">
-    <script src="/assets/js/wheel.js"></script>
-  </head>
-  <body>
-    <div id="login" class="card mx-auto mt-[12vh] max-w-[340px]"><img src="/assets/images/kaban-logo.png" style="width:160px;background:#fff;border-radius:10px;padding:6px;display:block;margin:auto">
-      <h2 class="gold my-3 text-2xl font-bold text-center">Admin Login</h2><input id="pw" type="password" placeholder="Password"><br><br><button id="lg" style="width:100%">Login</button>
-    </div>
-    <button id="mobileNavToggle" class="mobile-nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
-    <div id="navScrim" class="nav-scrim"></div>
-    <div id="shell" class="hide">
-      <aside id="sidebar" class="admin-sidebar">
-        <div class="sidebar-top">
-          <img class="sidebar-logo" src="/assets/images/kaban-logo.png" alt="Kaban Hotel & Casino">
-          <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">‹</button>
+    <head>
+        <meta charset="utf-8" />
+        <title>Ultimate Lucky Spin – Admin</title>
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <link rel="stylesheet" href="/assets/css/app.css" />
+        <script src="/assets/js/wheel.js"></script>
+    </head>
+    <body>
+        <div id="login" class="card mx-auto mt-[12vh] max-w-[340px]">
+            <img
+                src="/assets/images/kaban-logo.png"
+                style="
+                    width: 160px;
+                    background: #fff;
+                    border-radius: 10px;
+                    padding: 6px;
+                    display: block;
+                    margin: auto;
+                "
+            />
+            <h2 class="gold my-3 text-2xl font-bold text-center">
+                Admin Login
+            </h2>
+            <input
+                id="pw"
+                type="password"
+                placeholder="Password"
+            /><br /><br /><button id="lg" style="width: 100%">Login</button>
         </div>
-        <div id="menu" class="sidebar-menu"></div>
-        <button id="lo" class="alt sidebar-logout"><span class="nav-icon" aria-hidden="true">⇥</span><span class="nav-label">Logout</span></button>
-      </aside>
-      <main id="main" class="admin-main overflow-auto p-5"></main>
-    </div>
-    <div id="toast"></div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.4/socket.io.js"></script>
-    <script>
-      const $ = id => document.getElementById(id);
-      let T = sessionStorage.getItem('t'),
-        S = null,
-        tab = 'Dashboard';
-      const sock = io({
-        query: {
-          role: 'admin'
-        }
-      });
-      const toast = m => {
-        $('toast').textContent = m;
-        $('toast').style.display = 'block';
-        setTimeout(() => $('toast').style.display = 'none', 3500)
-      };
-      async function api(p, m = 'GET', b) {
-        const r = await fetch('/api/' + p, {
-          method: m,
-          headers: {
-            'Content-Type': 'application/json',
-            'x-token': T || ''
-          },
-          body: b ? JSON.stringify(b) : undefined
-        });
-        const j = await r.json().catch(() => ({}));
-        if (r.status === 401 && T) {
-          sessionStorage.removeItem('t');
-          location.reload()
-        }
-        if (!r.ok) {
-          toast(j.error || 'Error');
-          throw new Error(j.error)
-        }
-        return j
-      }
-      $('lg').onclick = async () => {
-        try {
-          const r = await api('login', 'POST', {
-            password: $('pw').value
-          });
-          T = r.token;
-          sessionStorage.setItem('t', T);
-          start()
-        } catch (e) {}
-      };
-      $('pw').onkeydown = e => {
-        if (e.key === 'Enter') $('lg').click()
-      };
-      const TABS = [
-        ['Dashboard','▦'], ['Wheel Configuration','◉'], ['Winner History','▤'],
-        ['Event Branding','✦'], ['Sound Settings','♫'], ['Backup & Restore','⇧'], ['System Settings','⚙']
-      ];
-      const iconMarkup = icon => `<span class="nav-icon" aria-hidden="true">${icon}</span>`;
-      const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
-      function closeMobileNav() {
-        $('shell').classList.remove('mobile-nav-open');
-        $('navScrim').classList.remove('active');
-        $('mobileNavToggle').setAttribute('aria-expanded','false');
-        $('mobileNavToggle').setAttribute('aria-label','Open navigation');
-      }
-      $('sidebarToggle').onclick = () => {
-        if (isMobile()) return closeMobileNav();
-        const collapsed = $('shell').classList.toggle('sidebar-collapsed');
-        $('sidebarToggle').textContent = collapsed ? '›' : '‹';
-        $('sidebarToggle').title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
-        $('sidebarToggle').setAttribute('aria-label', $('sidebarToggle').title);
-      };
-      $('mobileNavToggle').onclick = () => {
-        const open = $('shell').classList.toggle('mobile-nav-open');
-        $('navScrim').classList.toggle('active', open);
-        $('mobileNavToggle').setAttribute('aria-expanded', String(open));
-        $('mobileNavToggle').setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
-      };
-      $('navScrim').onclick = closeMobileNav;
-      window.addEventListener('resize', () => { if (!isMobile()) closeMobileNav(); });
-
-      function start() {
-        document.body.classList.add('admin-authenticated');
-        $('login').classList.add('hide');
-        $('shell').classList.remove('hide');
-        $('menu').innerHTML = TABS.map(([t,icon]) => `<a class="navlink" href="#${encodeURIComponent(t)}" data-t="${t}" title="${t}">${iconMarkup(icon)}<span class="nav-label">${t}</span></a>`).join('');
-        $('menu').onclick = e => {
-          const link = e.target.closest('[data-t]');
-          if (link) {
-            e.preventDefault();
-            tab = link.dataset.t;
-            closeMobileNav();
-            render();
-          }
-        };
-        render();
-        $('lo').onclick = async () => {
-          try {
-            await api('admin/logout', 'POST')
-          } catch (e) {}
-          sessionStorage.removeItem('t');
-          location.reload()
-        }
-      }
-      sock.on('state', s => {
-        S = s;
-        if (T && (tab === 'Dashboard')) render(true)
-      });
-      const dot = n => `<span class="dot ${n?'on':''}"></span>${n?'Connected':'Offline'}`;
-      const save = async (k, v, extra = {}) => {
-        await api('admin/config/' + k, 'POST', {
-          value: v,
-          ...extra
-        });
-        toast('Saved');
-      };
-      const inp = (id, l, v, t = 'text') => `<div><label>${l}</label><input id="${id}" type="${t}" value="${(v??'').toString().replace(/"/g,'&quot;')}"></div>`;
-      const chk = (id, l, v) => `<div><label>${l}</label><select id="${id}"><option value="1" ${v?'selected':''}>Yes</option><option value="0" ${v?'':'selected'}>No</option></select></div>`;
-      async function render(soft) {
-        if (!S) return;
-        [...$('menu').children].forEach(a => a.classList.toggle('on', a.dataset.t === tab));
-        const c = S.cfg,
-          p = c.promo,
-          m = $('main');
-        if (soft && document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
-        if (tab === 'Dashboard') {
-          const rec = await fetch('/api/winners/recent').then(r => r.json()),
-            cur = S.current;
-          m.innerHTML = `<h1 class="gold">${p.name}</h1><div class="g"><div class="card">Promotion<div class="big">${p.active?'ACTIVE':'INACTIVE'}</div>${p.start} → ${p.end}</div><div class="card">Current Draw<div class="big">${cur?cur.spin.id.slice(-6):'Ready'}</div>${cur?cur.phase+' • '+peso(cur.spin.prize):'No active spin'}</div><div class="card">LED Wall<div class="big" style="font-size:1.1rem">${dot(S.devices.display)}</div></div><div class="card">Trigger Tablet<div class="big" style="font-size:1.1rem">${dot(S.devices.trigger)}</div></div><div class="card">Wheel<div class="big" style="font-size:1.1rem">${c.wheel.verified?'✔ Verified':'⚠ NOT verified'}</div>${c.wheel.locked?'🔒 locked':'unlocked'}</div></div><div class="card"><b>Recent winners</b><table><tr><th>Draw</th><th>Player</th><th>Prize</th><th>Time</th></tr>${rec.map(w=>`<tr><td>${w.id}</td><td>${w.player_name||'—'}</td><td>${peso(w.prize)}</td><td>${new Date(w.created_at).toLocaleString()}</td></tr>`).join('')||'<tr><td colspan=4>None yet</td></tr>'}</table></div><p><button id="nx">READY FOR NEXT PLAYER</button></p>`;
-          $('nx').onclick = () => api('admin/next', 'POST').then(() => toast('Released'));
-        } else if (tab === 'Wheel Configuration') {
-          const w = c.wheel;
-          const probabilities = Array.isArray(w.probabilities) ? w.probabilities : Array(10).fill(10);
-          const combinedFor = (prize, values, probs) => probs.reduce((sum, p, i) => sum + (Number(values[i]) === Number(prize) ? Number(p) : 0), 0);
-          const wheelRows = () => w.prizes.map((x, i) => `<tr><td>${i+1}</td><td><input class="pz" type="number" min="1" step="1" value="${x}" ${w.locked?'disabled':''} style="width:120px"></td><td><input class="pp" type="number" min="0.01" max="100" step="0.01" value="${probabilities[i]}" ${w.locked?'disabled':''} style="width:100px">%</td><td class="angle">36.00°</td><td class="combined">${combinedFor(x,w.prizes,probabilities).toFixed(2)}%</td></tr>`).join('');
-          m.innerHTML = `<h1>Wheel Configuration</h1><div class="card"><p>Configure 10 prize segments and their weighted winning probabilities. All 10 wheel segments always remain equal at 36°. Winning probabilities are configured separately and applied by the backend.</p><div class="wheel-preview-panel"><div><h2>Live wheel preview</h2><p>Segment numbers and prize values update as you edit. This uses the same shared wheel renderer as the LED Wall.</p><div class="preview-legend"><span>01–10 = segment number</span><span>Outer label = prize amount</span></div></div><canvas id="adminWheelPreview" width="640" height="640" aria-label="Live preview of the ten-segment prize wheel"></canvas></div><div class="r" style="gap:18px;align-items:center"><b>Total probability: <span id="ptotal">${probabilities.reduce((a,b)=>a+Number(b),0).toFixed(2)}%</span></b><b>Total angle: <span id="atotal">360.00°</span></b><span id="pvalid" style="font-weight:bold;color:${Math.abs(probabilities.reduce((a,b)=>a+Number(b),0)-100)<0.0001?'#22c55e':'#ef4444'}">${Math.abs(probabilities.reduce((a,b)=>a+Number(b),0)-100)<0.0001?'VALID':'MUST EQUAL 100%'}</span></div><div style="overflow-x:auto"><table id="wheelTable"><tr><th>Segment</th><th>Prize Amount (₱)</th><th>Probability</th><th>Fixed Segment Angle</th><th>Combined Prize Probability</th></tr>${wheelRows()}</table></div><p style="opacity:.8">All 10 visual segments remain exactly 36° (360° total), regardless of their configured odds. The backend uses the editable weighted probabilities to select the winning segment. Combined probability automatically adds the percentages of segments with the same prize amount. Use up to 2 decimal places; every segment must have a probability greater than 0%.</p><div class="r"><button id="sv" ${w.locked?'disabled':''}>Save prizes & probabilities</button>${chk('vf','Events & Promotions verified current prizes and weighted probabilities',w.verified)}${chk('lk','Lock configuration',w.locked)}<button id="sv2" class="alt">Apply verification / lock</button></div></div>`;
-          const updateProbabilityPreview = () => {
-            const prizes = [...document.querySelectorAll('.pz')].map(i => +i.value);
-            const probs = [...document.querySelectorAll('.pp')].map(i => +i.value);
-            const previewCanvas = $('adminWheelPreview');
-            if (previewCanvas && prizes.length === 10 && prizes.every(Number.isFinite)) drawWheel(previewCanvas, prizes, 0, probs);
-            const total = probs.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
-            $('ptotal').textContent = total.toFixed(2) + '%';
-            $('atotal').textContent = '360.00°';
-            const valid = Math.abs(total - 100) < 0.0001 && probs.every(v => Number.isFinite(v) && v > 0 && v <= 100) && prizes.every(v => Number.isInteger(v) && v > 0);
-            $('pvalid').textContent = valid ? 'VALID' : 'MUST EQUAL 100%';
-            $('pvalid').style.color = valid ? '#22c55e' : '#ef4444';
-            document.querySelectorAll('#wheelTable tr').forEach((row, i) => {
-              if (!i) return;
-              row.querySelector('.angle').textContent = '36.00°';
-              row.querySelector('.combined').textContent = probs.reduce((sum, p, j) => sum + (prizes[j] === prizes[i - 1] && Number.isFinite(p) ? p : 0), 0).toFixed(2) + '%';
-            });
-          };
-          document.querySelectorAll('.pz,.pp').forEach(input => input.addEventListener('input', updateProbabilityPreview));
-          updateProbabilityPreview();
-          $('sv').onclick = async () => {
-            const prizes = [...document.querySelectorAll('.pz')].map(i => +i.value);
-            const probs = [...document.querySelectorAll('.pp')].map(i => +i.value);
-            const total = probs.reduce((a, b) => a + b, 0);
-            if (prizes.length !== 10 || prizes.some(v => !Number.isInteger(v) || v <= 0)) return toast('Enter 10 valid positive whole-number prizes.');
-            if (probs.some(v => !Number.isFinite(v) || v <= 0 || v > 100 || Math.abs(Math.round(v * 100) - v * 100) > 1e-7) || Math.abs(total - 100) > 0.0001) return toast('Probabilities must be greater than 0%, use up to 2 decimals, and total exactly 100%.');
-            if (confirm('Save this wheel configuration? This will reset Events & Promotions verification and will be audit-logged.')) {
-              await save('wheel', {
-                ...w,
-                prizes,
-                probabilities: probs,
-                verified: false
-              }, {
-                confirm: true
-              });
-              // Pull the server's latest configuration and rebuild the controls so
-              // the lock state and verification status take effect immediately.
-              S = await api('state');
-              await render();
-            }
-          };
-          $('sv2').onclick = async () => {
-            const updatedWheel = {
-              ...w,
-              verified: $('vf').value === '1',
-              locked: $('lk').value === '1'
-            };
-            try {
-              await save('wheel', updatedWheel, {
-                confirm: true,
-                unlock: true
-              });
-              // The server emits a Socket.IO state update, but the admin page
-              // intentionally only rerenders the Dashboard on that event.
-              // Refresh local state and rerender this tab to enable/disable
-              // prize inputs and the Save button without a browser refresh.
-              S = await api('state');
-              await render();
-            } catch (error) {
-              // api() already displays the server error in the toast.
-            }
-          };
-        } else if (tab === 'Winner History') {
-          m.innerHTML = `<h1>Winner History</h1><div class="card"><div class="r">${inp('fq','Search name/ID','')}${inp('fd','Date','','date')}${inp('fp','Prize (number)','','number')}<div><label>Category</label><select id="fc"><option value="">All</option><option>Slot Machine</option><option>Table Games</option></select></div><button id="fs">Filter</button></div><p><a style="color:var(--champ)" href="/api/admin/export/winners.csv?token=${T}">Export CSV</a> • <a style="color:var(--champ)" href="/api/admin/export/winners.json?token=${T}">Export JSON</a></p><div style="overflow:auto"><table id="wt"></table></div></div>`;
-          const load = async () => {
-            const q = new URLSearchParams({
-              q: $('fq').value,
-              date: $('fd').value,
-              prize: $('fp').value,
-              category: $('fc').value
-            });
-            const rows = await api('admin/winners?' + q);
-            $('wt').innerHTML = '<tr><th>Draw ID</th><th>#</th><th>Date</th><th>Time</th><th>Prize</th><th>Seg</th><th>Player (optional)</th><th>ID</th><th>Cat</th><th>Awarding</th><th>Status</th><th></th></tr>' + rows.map(r => `<tr><td>${r.id}</td><td>${r.draw_no}</td><td>${r.draw_day}</td><td>${r.draw_time}</td><td>${peso(r.prize)}</td><td>${r.segment}</td><td>${r.player_name||'—'}</td><td>${r.player_id||'—'}</td><td>${r.category||'—'}</td><td>${r.awarding}</td><td>${r.status}${r.void_reason?' ('+r.void_reason+')':''}</td><td><button class="alt" data-e="${r.id}">Edit</button> ${r.status==='Voided'?'':`<button class="alt" data-v="${r.id}">Void</button>`}</td></tr>`).join('');
-            $('wt').querySelectorAll('[data-e]').forEach(b => b.onclick = async () => {
-              const n = prompt('Player name (optional):');
-              if (n === null) return;
-              const i = prompt('Player ID / Membership No. (optional):') || '';
-              const c = prompt('Category: 1 = Slot Machine, 2 = Table Games, blank = none') || '';
-              await api('admin/winner-edit', 'POST', {
-                id: b.dataset.e,
-                player_name: n,
-                player_id: i,
-                category: c === '1' ? 'Slot Machine' : c === '2' ? 'Table Games' : ''
-              });
-              load()
-            });
-            $('wt').querySelectorAll('[data-v]').forEach(b => b.onclick = async () => {
-              const r = prompt('Reason for voiding (required):');
-              if (!r) return;
-              if (confirm('Void this draw permanently?')) {
-                await api('admin/void', 'POST', {
-                  id: b.dataset.v,
-                  reason: r
-                });
-                toast('Voided');
-                load()
+        <button
+            id="mobileNavToggle"
+            class="mobile-nav-toggle"
+            type="button"
+            aria-label="Open navigation"
+            aria-expanded="false"
+        >
+            ☰
+        </button>
+        <div id="navScrim" class="nav-scrim"></div>
+        <div id="shell" class="hide">
+            <aside id="sidebar" class="admin-sidebar">
+                <div class="sidebar-top">
+                    <img
+                        class="sidebar-logo"
+                        src="/assets/images/kaban-logo.png"
+                        alt="Kaban Hotel & Casino"
+                    />
+                    <button
+                        id="sidebarToggle"
+                        class="sidebar-toggle"
+                        type="button"
+                        aria-label="Collapse sidebar"
+                        title="Collapse sidebar"
+                    >
+                        ‹
+                    </button>
+                </div>
+                <div id="menu" class="sidebar-menu"></div>
+                <button id="lo" class="alt sidebar-logout">
+                    <span class="nav-icon" aria-hidden="true">⇥</span
+                    ><span class="nav-label">Logout</span>
+                </button>
+            </aside>
+            <main id="main" class="admin-main overflow-auto p-5"></main>
+        </div>
+        <div id="toast"></div>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.4/socket.io.js"></script>
+        <script>
+            const $ = id => document.getElementById(id);
+            let T = sessionStorage.getItem('t'),
+              S = null,
+              tab = 'Dashboard';
+            const sock = io({
+              query: {
+                role: 'admin'
               }
-            })
-          };
-          $('fs').onclick = load;
-          load();
-        } else if (tab === 'Event Branding') {
-          const b = c.branding;
-          m.innerHTML = `<h1>Event Branding</h1><div class="card"><div class="r">${inp('bs','Event subtitle',b.subtitle)}${inp('bw','Welcome message',b.welcome)}${inp('bm','Winner message',b.winMessage)}</div><div class="r">${inp('b1','Primary color',b.primary,'color')}${inp('b2','Secondary color',b.secondary,'color')}<div><label>Background image (optional)</label><input id="bi" type="file" accept="image/*"></div></div><p>Logo: the official Kaban logo is fixed at /assets/images/kaban-logo.png (replace the file to change).</p><button id="bsv">Save</button></div>`;
-          $('bsv').onclick = async () => {
-            let bg = b.background;
-            const f = $('bi').files[0];
-            if (f) bg = await new Promise(r => {
-              const x = new FileReader();
-              x.onload = () => r(x.result);
-              x.readAsDataURL(f)
             });
-            save('branding', {
-              subtitle: $('bs').value,
-              welcome: $('bw').value,
-              winMessage: $('bm').value,
-              primary: $('b1').value,
-              secondary: $('b2').value,
-              background: bg
-            })
-          };
-        } else if (tab === 'Sound Settings') {
-          const s = c.sound;
-          m.innerHTML = `<h1>Sound Settings</h1><div class="card">${chk('se','Sound enabled',s.enabled)}<label>Volume</label><input id="sv" type="range" min="0" max="1" step=".05" value="${s.volume}"><p>Sound plays on the LED Wall computer. Preview by running a test spin on that screen.</p><button id="ss">Save</button></div>`;
-          $('ss').onclick = () => save('sound', {
-            enabled: $('se').value === '1',
-            volume: +$('sv').value
-          });
-        } else if (tab === 'Backup & Restore') {
-          m.innerHTML = `<h1>Backup & Restore</h1><div class="card"><button id="bk">Download JSON backup</button><label>Restore from JSON (replaces ALL records)</label><input id="rf" type="file" accept=".json"><br><br><button id="rs" class="alt">Restore</button></div>`;
-          $('bk').onclick = async () => {
-            const j = await api('admin/backup');
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(new Blob([JSON.stringify(j, null, 1)], {
-              type: 'application/json'
-            }));
-            a.download = 'lucky-spin-backup-' + Date.now() + '.json';
-            a.click()
-          };
-          $('rs').onclick = async () => {
-            const f = $('rf').files[0];
-            if (!f) return toast('Choose a file');
-            let j;
-            try {
-              j = JSON.parse(await f.text())
-            } catch {
-              return toast('Malformed JSON file')
+            const toast = m => {
+              $('toast').textContent = m;
+              $('toast').style.display = 'block';
+              setTimeout(() => $('toast').style.display = 'none', 3500)
+            };
+            async function api(p, m = 'GET', b) {
+              const r = await fetch('/api/' + p, {
+                method: m,
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-token': T || ''
+                },
+                body: b ? JSON.stringify(b) : undefined
+              });
+              const j = await r.json().catch(() => ({}));
+              if (r.status === 401 && T) {
+                sessionStorage.removeItem('t');
+                location.reload()
+              }
+              if (!r.ok) {
+                toast(j.error || 'Error');
+                throw new Error(j.error)
+              }
+              return j
             }
-            if (confirm('Replace ALL existing records with this backup?')) api('admin/restore', 'POST', j).then(() => toast('Restored'))
-          };
-        } else {
-          const a = c.awarding,
-            s = c.settings;
-          const au = await api('admin/audit');
-          m.innerHTML = `<h1>System Settings</h1><div class="card"><div class="r">${inp('sd','Spin duration (sec, 7–10 recommended)',s.spinSeconds,'number')}<button id="s1">Save</button></div></div><div class="card" style="margin-top:12px"><b>Awarding classification</b> (to be finalized by Events & Promotions)<div class="r">${inp('a1','Slot Machine winners',a.slot)}${inp('a2','Table Games winners',a.table)}${chk('a3','Finalized',a.finalized)}<button id="s2">Save</button></div></div><div class="card" style="margin-top:12px"><b>Change admin password</b><div class="r">${inp('np','New password','','password')}<button id="s4">Change</button></div></div><div class="card" style="margin-top:12px"><b>Activity log</b><div style="max-height:260px;overflow:auto"><table>${au.map(x=>`<tr><td>${x.ts}</td><td>${x.actor}</td><td>${x.action}</td></tr>`).join('')}</table></div></div>`;
-          $('s1').onclick = () => save('settings', {
-            ...s,
-            spinSeconds: Math.min(30, Math.max(3, +$('sd').value))
-          });
-          $('s2').onclick = () => save('awarding', {
-            slot: $('a1').value,
-            table: $('a2').value,
-            finalized: $('a3').value === '1'
-          });
-          $('s4').onclick = () => api('admin/password', 'POST', {
-            password: $('np').value
-          }).then(() => toast('Password changed'));
-        }
-      }
-      if (T) api('admin/audit').then(start).catch(() => {});
-    </script>
-  </body>
+            $('lg').onclick = async () => {
+              try {
+                const r = await api('login', 'POST', {
+                  password: $('pw').value
+                });
+                T = r.token;
+                sessionStorage.setItem('t', T);
+                start()
+              } catch (e) {}
+            };
+            $('pw').onkeydown = e => {
+              if (e.key === 'Enter') $('lg').click()
+            };
+            const TABS = [
+              ['Dashboard','▦'], ['Wheel Configuration','◉'], ['Winner History','▤'],
+              ['Event Branding','✦'], ['Sound Settings','♫'], ['Backup & Restore','⇧'], ['System Settings','⚙']
+            ];
+            const iconMarkup = icon => `<span class="nav-icon" aria-hidden="true">${icon}</span>`;
+            const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
+            function closeMobileNav() {
+              $('shell').classList.remove('mobile-nav-open');
+              $('navScrim').classList.remove('active');
+              $('mobileNavToggle').setAttribute('aria-expanded','false');
+              $('mobileNavToggle').setAttribute('aria-label','Open navigation');
+            }
+            $('sidebarToggle').onclick = () => {
+              if (isMobile()) return closeMobileNav();
+              const collapsed = $('shell').classList.toggle('sidebar-collapsed');
+              $('sidebarToggle').textContent = collapsed ? '›' : '‹';
+              $('sidebarToggle').title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+              $('sidebarToggle').setAttribute('aria-label', $('sidebarToggle').title);
+            };
+            $('mobileNavToggle').onclick = () => {
+              const open = $('shell').classList.toggle('mobile-nav-open');
+              $('navScrim').classList.toggle('active', open);
+              $('mobileNavToggle').setAttribute('aria-expanded', String(open));
+              $('mobileNavToggle').setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+            };
+            $('navScrim').onclick = closeMobileNav;
+            window.addEventListener('resize', () => { if (!isMobile()) closeMobileNav(); });
+
+            function start() {
+              document.body.classList.add('admin-authenticated');
+              $('login').classList.add('hide');
+              $('shell').classList.remove('hide');
+              $('menu').innerHTML = TABS.map(([t,icon]) => `<a class="navlink" href="#${encodeURIComponent(t)}" data-t="${t}" title="${t}">${iconMarkup(icon)}<span class="nav-label">${t}</span></a>`).join('');
+              $('menu').onclick = e => {
+                const link = e.target.closest('[data-t]');
+                if (link) {
+                  e.preventDefault();
+                  tab = link.dataset.t;
+                  closeMobileNav();
+                  render();
+                }
+              };
+              render();
+              $('lo').onclick = async () => {
+                try {
+                  await api('admin/logout', 'POST')
+                } catch (e) {}
+                sessionStorage.removeItem('t');
+                location.reload()
+              }
+            }
+            sock.on('state', s => {
+              S = s;
+              if (T && (tab === 'Dashboard')) render(true)
+            });
+            const dot = n => `<span class="dot ${n?'on':''}"></span>${n?'Connected':'Offline'}`;
+            const save = async (k, v, extra = {}) => {
+              await api('admin/config/' + k, 'POST', {
+                value: v,
+                ...extra
+              });
+              toast('Saved');
+            };
+            const inp = (id, l, v, t = 'text') => `<div><label>${l}</label><input id="${id}" type="${t}" value="${(v??'').toString().replace(/"/g,'&quot;')}"></div>`;
+            const chk = (id, l, v) => `<div><label>${l}</label><select id="${id}"><option value="1" ${v?'selected':''}>Yes</option><option value="0" ${v?'':'selected'}>No</option></select></div>`;
+            async function render(soft) {
+              if (!S) return;
+              [...$('menu').children].forEach(a => a.classList.toggle('on', a.dataset.t === tab));
+              const c = S.cfg,
+                p = c.promo,
+                m = $('main');
+              if (soft && document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
+              if (tab === 'Dashboard') {
+                const rec = await fetch('/api/winners/recent').then(r => r.json()),
+                  cur = S.current;
+                m.innerHTML = `<h1 class="gold">${p.name}</h1><div class="g"><div class="card">Promotion<div class="big">${p.active?'ACTIVE':'INACTIVE'}</div>${p.start} → ${p.end}</div><div class="card">Current Draw<div class="big">${cur?cur.spin.id.slice(-6):'Ready'}</div>${cur?cur.phase+' • '+peso(cur.spin.prize):'No active spin'}</div><div class="card">LED Wall<div class="big" style="font-size:1.1rem">${dot(S.devices.display)}</div></div><div class="card">Trigger Tablet<div class="big" style="font-size:1.1rem">${dot(S.devices.trigger)}</div></div><div class="card">Wheel<div class="big" style="font-size:1.1rem">${c.wheel.verified?'✔ Verified':'⚠ NOT verified'}</div>${c.wheel.locked?'🔒 locked':'unlocked'}</div></div><div class="card"><b>Recent winners</b><table><tr><th>Draw</th><th>Player</th><th>Prize</th><th>Time</th></tr>${rec.map(w=>`<tr><td>${w.id}</td><td>${w.player_name||'—'}</td><td>${peso(w.prize)}</td><td>${new Date(w.created_at).toLocaleString()}</td></tr>`).join('')||'<tr><td colspan=4>None yet</td></tr>'}</table></div><p><button id="nx">READY FOR NEXT PLAYER</button></p>`;
+                $('nx').onclick = () => api('admin/next', 'POST').then(() => toast('Released'));
+              } else if (tab === 'Wheel Configuration') {
+                const w = c.wheel;
+                const probabilities = Array.isArray(w.probabilities) ? w.probabilities : Array(10).fill(10);
+                const combinedFor = (prize, values, probs) => probs.reduce((sum, p, i) => sum + (Number(values[i]) === Number(prize) ? Number(p) : 0), 0);
+                const wheelRows = () => w.prizes.map((x, i) => `<tr><td>${i+1}</td><td><input class="pz" type="number" min="1" step="1" value="${x}" ${w.locked?'disabled':''} style="width:120px"></td><td><input class="pp" type="number" min="0.01" max="100" step="0.01" value="${probabilities[i]}" ${w.locked?'disabled':''} style="width:100px">%</td><td class="angle">36.00°</td><td class="combined">${combinedFor(x,w.prizes,probabilities).toFixed(2)}%</td></tr>`).join('');
+                m.innerHTML = `<h1>Wheel Configuration</h1><div class="card"><p>Configure 10 prize segments and their weighted winning probabilities. All 10 wheel segments always remain equal at 36°. Winning probabilities are configured separately and applied by the backend.</p><div class="wheel-preview-panel"><div><h2>Live wheel preview</h2><p>Segment numbers and prize values update as you edit. This uses the same shared wheel renderer as the LED Wall.</p><div class="preview-legend"><span>01–10 = segment number</span><span>Outer label = prize amount</span></div></div><canvas id="adminWheelPreview" width="640" height="640" aria-label="Live preview of the ten-segment prize wheel"></canvas></div><div class="r" style="gap:18px;align-items:center"><b>Total probability: <span id="ptotal">${probabilities.reduce((a,b)=>a+Number(b),0).toFixed(2)}%</span></b><b>Total angle: <span id="atotal">360.00°</span></b><span id="pvalid" style="font-weight:bold;color:${Math.abs(probabilities.reduce((a,b)=>a+Number(b),0)-100)<0.0001?'#22c55e':'#ef4444'}">${Math.abs(probabilities.reduce((a,b)=>a+Number(b),0)-100)<0.0001?'VALID':'MUST EQUAL 100%'}</span></div><div style="overflow-x:auto"><table id="wheelTable"><tr><th>Segment</th><th>Prize Amount (₱)</th><th>Probability</th><th>Fixed Segment Angle</th><th>Combined Prize Probability</th></tr>${wheelRows()}</table></div><p style="opacity:.8">All 10 visual segments remain exactly 36° (360° total), regardless of their configured odds. The backend uses the editable weighted probabilities to select the winning segment. Combined probability automatically adds the percentages of segments with the same prize amount. Use up to 2 decimal places; every segment must have a probability greater than 0%.</p><div class="r"><button id="sv" ${w.locked?'disabled':''}>Save prizes & probabilities</button>${chk('vf','Events & Promotions verified current prizes and weighted probabilities',w.verified)}${chk('lk','Lock configuration',w.locked)}<button id="sv2" class="alt">Apply verification / lock</button></div></div>`;
+                const updateProbabilityPreview = () => {
+                  const prizes = [...document.querySelectorAll('.pz')].map(i => +i.value);
+                  const probs = [...document.querySelectorAll('.pp')].map(i => +i.value);
+                  const previewCanvas = $('adminWheelPreview');
+                  if (previewCanvas && prizes.length === 10 && prizes.every(Number.isFinite)) drawWheel(previewCanvas, prizes, 0, probs);
+                  const total = probs.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
+                  $('ptotal').textContent = total.toFixed(2) + '%';
+                  $('atotal').textContent = '360.00°';
+                  const valid = Math.abs(total - 100) < 0.0001 && probs.every(v => Number.isFinite(v) && v > 0 && v <= 100) && prizes.every(v => Number.isInteger(v) && v > 0);
+                  $('pvalid').textContent = valid ? 'VALID' : 'MUST EQUAL 100%';
+                  $('pvalid').style.color = valid ? '#22c55e' : '#ef4444';
+                  document.querySelectorAll('#wheelTable tr').forEach((row, i) => {
+                    if (!i) return;
+                    row.querySelector('.angle').textContent = '36.00°';
+                    row.querySelector('.combined').textContent = probs.reduce((sum, p, j) => sum + (prizes[j] === prizes[i - 1] && Number.isFinite(p) ? p : 0), 0).toFixed(2) + '%';
+                  });
+                };
+                document.querySelectorAll('.pz,.pp').forEach(input => input.addEventListener('input', updateProbabilityPreview));
+                updateProbabilityPreview();
+                $('sv').onclick = async () => {
+                  const prizes = [...document.querySelectorAll('.pz')].map(i => +i.value);
+                  const probs = [...document.querySelectorAll('.pp')].map(i => +i.value);
+                  const total = probs.reduce((a, b) => a + b, 0);
+                  if (prizes.length !== 10 || prizes.some(v => !Number.isInteger(v) || v <= 0)) return toast('Enter 10 valid positive whole-number prizes.');
+                  if (probs.some(v => !Number.isFinite(v) || v <= 0 || v > 100 || Math.abs(Math.round(v * 100) - v * 100) > 1e-7) || Math.abs(total - 100) > 0.0001) return toast('Probabilities must be greater than 0%, use up to 2 decimals, and total exactly 100%.');
+                  if (confirm('Save this wheel configuration? This will reset Events & Promotions verification and will be audit-logged.')) {
+                    await save('wheel', {
+                      ...w,
+                      prizes,
+                      probabilities: probs,
+                      verified: false
+                    }, {
+                      confirm: true
+                    });
+                    // Pull the server's latest configuration and rebuild the controls so
+                    // the lock state and verification status take effect immediately.
+                    S = await api('state');
+                    await render();
+                  }
+                };
+                $('sv2').onclick = async () => {
+                  const updatedWheel = {
+                    ...w,
+                    verified: $('vf').value === '1',
+                    locked: $('lk').value === '1'
+                  };
+                  try {
+                    await save('wheel', updatedWheel, {
+                      confirm: true,
+                      unlock: true
+                    });
+                    // The server emits a Socket.IO state update, but the admin page
+                    // intentionally only rerenders the Dashboard on that event.
+                    // Refresh local state and rerender this tab to enable/disable
+                    // prize inputs and the Save button without a browser refresh.
+                    S = await api('state');
+                    await render();
+                  } catch (error) {
+                    // api() already displays the server error in the toast.
+                  }
+                };
+              } else if (tab === 'Winner History') {
+                m.innerHTML = `<h1>Winner History</h1><div class="card"><div class="r">${inp('fq','Search name/ID','')}${inp('fd','Date','','date')}${inp('fp','Prize (number)','','number')}<div><label>Category</label><select id="fc"><option value="">All</option><option>Slot Machine</option><option>Table Games</option></select></div><button id="fs">Filter</button></div><p><a style="color:var(--champ)" href="/api/admin/export/winners.csv?token=${T}">Export CSV</a> • <a style="color:var(--champ)" href="/api/admin/export/winners.json?token=${T}">Export JSON</a></p><div style="overflow:auto"><table id="wt"></table></div></div>`;
+                const load = async () => {
+                  const q = new URLSearchParams({
+                    q: $('fq').value,
+                    date: $('fd').value,
+                    prize: $('fp').value,
+                    category: $('fc').value
+                  });
+                  const rows = await api('admin/winners?' + q);
+                  $('wt').innerHTML = '<tr><th>Draw ID</th><th>#</th><th>Date</th><th>Time</th><th>Prize</th><th>Seg</th><th>Player (optional)</th><th>ID</th><th>Cat</th><th>Awarding</th><th>Status</th><th></th></tr>' + rows.map(r => `<tr><td>${r.id}</td><td>${r.draw_no}</td><td>${r.draw_day}</td><td>${r.draw_time}</td><td>${peso(r.prize)}</td><td>${r.segment}</td><td>${r.player_name||'—'}</td><td>${r.player_id||'—'}</td><td>${r.category||'—'}</td><td>${r.awarding}</td><td>${r.status}${r.void_reason?' ('+r.void_reason+')':''}</td><td><button class="alt" data-e="${r.id}">Edit</button> ${r.status==='Voided'?'':`<button class="alt" data-v="${r.id}">Void</button>`}</td></tr>`).join('');
+                  $('wt').querySelectorAll('[data-e]').forEach(b => b.onclick = async () => {
+                    const n = prompt('Player name (optional):');
+                    if (n === null) return;
+                    const i = prompt('Player ID / Membership No. (optional):') || '';
+                    const c = prompt('Category: 1 = Slot Machine, 2 = Table Games, blank = none') || '';
+                    await api('admin/winner-edit', 'POST', {
+                      id: b.dataset.e,
+                      player_name: n,
+                      player_id: i,
+                      category: c === '1' ? 'Slot Machine' : c === '2' ? 'Table Games' : ''
+                    });
+                    load()
+                  });
+                  $('wt').querySelectorAll('[data-v]').forEach(b => b.onclick = async () => {
+                    const r = prompt('Reason for voiding (required):');
+                    if (!r) return;
+                    if (confirm('Void this draw permanently?')) {
+                      await api('admin/void', 'POST', {
+                        id: b.dataset.v,
+                        reason: r
+                      });
+                      toast('Voided');
+                      load()
+                    }
+                  })
+                };
+                $('fs').onclick = load;
+                load();
+              } else if (tab === 'Event Branding') {
+                const b = c.branding;
+                m.innerHTML = `<h1>Event Branding</h1><div class="card"><div class="r">${inp('bs','Event subtitle',b.subtitle)}${inp('bw','Welcome message',b.welcome)}${inp('bm','Winner message',b.winMessage)}</div><div class="r">${inp('b1','Primary color',b.primary,'color')}${inp('b2','Secondary color',b.secondary,'color')}<div><label>Background image (optional)</label><input id="bi" type="file" accept="image/*"></div></div><p>Logo: the official Kaban logo is fixed at /assets/images/kaban-logo.png (replace the file to change).</p><button id="bsv">Save</button></div>`;
+                $('bsv').onclick = async () => {
+                  let bg = b.background;
+                  const f = $('bi').files[0];
+                  if (f) bg = await new Promise(r => {
+                    const x = new FileReader();
+                    x.onload = () => r(x.result);
+                    x.readAsDataURL(f)
+                  });
+                  save('branding', {
+                    subtitle: $('bs').value,
+                    welcome: $('bw').value,
+                    winMessage: $('bm').value,
+                    primary: $('b1').value,
+                    secondary: $('b2').value,
+                    background: bg
+                  })
+                };
+              } else if (tab === 'Sound Settings') {
+                const s = c.sound;
+                m.innerHTML = `<h1>Sound Settings</h1><div class="card">${chk('se','Sound enabled',s.enabled)}<label>Volume</label><input id="sv" type="range" min="0" max="1" step=".05" value="${s.volume}"><p>Sound plays on the LED Wall computer. Preview by running a test spin on that screen.</p><button id="ss">Save</button></div>`;
+                $('ss').onclick = () => save('sound', {
+                  enabled: $('se').value === '1',
+                  volume: +$('sv').value
+                });
+              } else if (tab === 'Backup & Restore') {
+                m.innerHTML = `<h1>Backup & Restore</h1><div class="card"><button id="bk">Download JSON backup</button><label>Restore from JSON (replaces ALL records)</label><input id="rf" type="file" accept=".json"><br><br><button id="rs" class="alt">Restore</button></div>`;
+                $('bk').onclick = async () => {
+                  const j = await api('admin/backup');
+                  const a = document.createElement('a');
+                  a.href = URL.createObjectURL(new Blob([JSON.stringify(j, null, 1)], {
+                    type: 'application/json'
+                  }));
+                  a.download = 'lucky-spin-backup-' + Date.now() + '.json';
+                  a.click()
+                };
+                $('rs').onclick = async () => {
+                  const f = $('rf').files[0];
+                  if (!f) return toast('Choose a file');
+                  let j;
+                  try {
+                    j = JSON.parse(await f.text())
+                  } catch {
+                    return toast('Malformed JSON file')
+                  }
+                  if (confirm('Replace ALL existing records with this backup?')) api('admin/restore', 'POST', j).then(() => toast('Restored'))
+                };
+              } else {
+                const a = c.awarding,
+                  s = c.settings;
+                const au = await api('admin/audit');
+                m.innerHTML = `<h1>System Settings</h1><div class="card"><div class="r">${inp('sd','Spin duration (sec, 7–10 recommended)',s.spinSeconds,'number')}<button id="s1">Save</button></div></div><div class="card" style="margin-top:12px"><b>Awarding classification</b> (to be finalized by Events & Promotions)<div class="r">${inp('a1','Slot Machine winners',a.slot)}${inp('a2','Table Games winners',a.table)}${chk('a3','Finalized',a.finalized)}<button id="s2">Save</button></div></div><div class="card" style="margin-top:12px"><b>Change admin password</b><div class="r">${inp('np','New password','','password')}<button id="s4">Change</button></div></div><div class="card" style="margin-top:12px"><b>Activity log</b><div style="max-height:260px;overflow:auto"><table>${au.map(x=>`<tr><td>${x.ts}</td><td>${x.actor}</td><td>${x.action}</td></tr>`).join('')}</table></div></div>`;
+                $('s1').onclick = () => save('settings', {
+                  ...s,
+                  spinSeconds: Math.min(30, Math.max(3, +$('sd').value))
+                });
+                $('s2').onclick = () => save('awarding', {
+                  slot: $('a1').value,
+                  table: $('a2').value,
+                  finalized: $('a3').value === '1'
+                });
+                $('s4').onclick = () => api('admin/password', 'POST', {
+                  password: $('np').value
+                }).then(() => toast('Password changed'));
+              }
+            }
+            if (T) api('admin/audit').then(start).catch(() => {});
+        </script>
+    </body>
 </html>
